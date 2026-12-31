@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The settings tab preset color grid is more compact: swatch tiles use denser 66px columns with 6px gaps, smaller 27px icons, tighter padding/radius, 10px color names, and 8px monospace hex labels, so all 10 preset colors fit more comfortably. Hero, custom color, footnote, and hover/active/focus styling are unchanged.
+
 ### Fixed
 
 - Window icon application no longer relies on a single `require("@electron/remote")` path: several Electron remote resolution routes are tried in order, and if none is available the user gets a one-time Notice while color settings and icon caching keep working.
