@@ -26,16 +26,16 @@ const ICON_REVISION = "2.0.1";
 
 /** Curated presets. The hex is the representative (average) colour of the rendered icon. */
 const PRESET_COLORS = [
-	{ name: "原紫", hex: "#926CDD" },
-	{ name: "天蓝", hex: "#5FADDD" },
-	{ name: "海蓝", hex: "#4F7FE8" },
-	{ name: "青碧", hex: "#45D1C6" },
-	{ name: "翠绿", hex: "#62DD98" },
-	{ name: "柠檬黄", hex: "#E9D05D" },
-	{ name: "橙色", hex: "#E28F5E" },
-	{ name: "绯红", hex: "#DD6473" },
-	{ name: "玫粉", hex: "#E86FB0" },
-	{ name: "石墨灰", hex: "#9AA3AE" },
+	{ name: "Purple", hex: "#926CDD" },
+	{ name: "Sky Blue", hex: "#5FADDD" },
+	{ name: "Ocean Blue", hex: "#4F7FE8" },
+	{ name: "Teal", hex: "#45D1C6" },
+	{ name: "Emerald", hex: "#62DD98" },
+	{ name: "Lemon Yellow", hex: "#E9D05D" },
+	{ name: "Orange", hex: "#E28F5E" },
+	{ name: "Crimson", hex: "#DD6473" },
+	{ name: "Rose Pink", hex: "#E86FB0" },
+	{ name: "Graphite", hex: "#9AA3AE" },
 ];
 
 /* Embedded 512×512 Obsidian gem icon (PNG data URL), injected at build time. */
@@ -515,7 +515,7 @@ class VaultColorIconPlugin extends Plugin {
 				this.settings.iconHash = prev.iconHash;
 				this._iconPath = prev.iconPath;
 				console.error("Vault Color Icon: failed to update icon", err);
-				new Notice("Vault Color Icon: 无法生成图标，请查看控制台日志。");
+				new Notice("Vault Color Icon: Could not generate the icon. Check the console for details.");
 			} else {
 				console.error("Vault Color Icon: stale icon update failed", err);
 			}
@@ -533,7 +533,7 @@ class VaultColorIconPlugin extends Plugin {
 			if (!this._windowIconUnavailableNotified) {
 				this._windowIconUnavailableNotified = true;
 				console.error("Vault Color Icon: Electron remote is unavailable; window icon was not applied.");
-				new Notice("Vault Color Icon: 无法访问 Electron remote，窗口图标未能应用；颜色设置与图标缓存不受影响。");
+				new Notice("Vault Color Icon: Unable to access Electron remote; the window icon was not applied. Your color setting and icon cache are unaffected.");
 			}
 			return;
 		}
@@ -597,11 +597,11 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		const introCard = cards.createDiv({ cls: "vci-card vci-card-intro" });
 		introCard.createEl("p", {
 			cls: "vci-intro",
-			text: "给当前 vault 的 Obsidian 窗口图标换一种颜色，在任务栏里就能一眼区分不同的库。更改会立即生效，并只保存在当前 vault。",
+			text: "Give this vault a different Obsidian window icon color so you can tell vaults apart at a glance in the taskbar. Changes apply immediately and are saved only for this vault.",
 		});
 
 		/* ---- Preset swatches + embedded preview ---- */
-		cards.createEl("h3", { cls: "vci-h3", text: "预设颜色" });
+		cards.createEl("h3", { cls: "vci-h3", text: "Preset colors" });
 		const presetCard = cards.createDiv({ cls: "vci-card vci-card-preset" });
 		const presetCols = presetCard.createDiv({ cls: "vci-preset-cols" });
 		const main = presetCols.createDiv({ cls: "vci-preset-main" });
@@ -631,28 +631,28 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 
 		/* ---- Current icon preview (embedded right panel) ---- */
 		const hero = presetCols.createDiv({ cls: "vci-hero" });
-		hero.createDiv({ cls: "vci-hero-title", text: "当前图标" });
+		hero.createDiv({ cls: "vci-hero-title", text: "Current icon" });
 		const heroImg = hero.createEl("img", { cls: "vci-hero-icon", attr: { alt: "", draggable: "false" } });
 		this.plugin.renderColorDataUrl(current, 176).then((url) => {
 			if (heroImg.isConnected) heroImg.src = url;
 		});
-		hero.createDiv({ cls: "vci-hero-name", text: presetName || "自定义颜色" });
+		hero.createDiv({ cls: "vci-hero-name", text: presetName || "Custom color" });
 		hero.createDiv({ cls: "vci-hero-hex", text: current });
 
 		/* ---- Custom color ---- */
-		cards.createEl("h3", { cls: "vci-h3", text: "自定义颜色" });
+		cards.createEl("h3", { cls: "vci-h3", text: "Custom color" });
 		const customCard = cards.createDiv({ cls: "vci-card vci-card-custom" });
 		const customSetting = new Setting(customCard)
-			.setName("选择任意颜色")
-			.setDesc("在调色器里挑颜色，或输入十六进制色值（如 #5FADDD），宝石图标会按所选颜色重新着色。");
+			.setName("Pick any color")
+			.setDesc("Choose a color in the picker, or enter a hex value (e.g. #5FADDD). The gem icon is recolored to match.");
 		const ctrl = customSetting.controlEl.createDiv({ cls: "vci-custom" });
 		const colorInput = ctrl.createEl("input", {
 			cls: "vci-custom-color",
-			attr: { type: "color", value: current, "aria-label": "选择颜色" },
+			attr: { type: "color", value: current, "aria-label": "Choose color" },
 		});
 		const hexInput = ctrl.createEl("input", {
 			cls: "vci-custom-hex",
-			attr: { type: "text", value: current, maxlength: "7", spellcheck: "false", "aria-label": "十六进制色值" },
+			attr: { type: "text", value: current, maxlength: "7", spellcheck: "false", "aria-label": "Hex color value" },
 		});
 
 		let debounce = null;
@@ -675,7 +675,7 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		const commitHex = async () => {
 			const norm = normalizeHex(hexInput.value);
 			if (!norm) {
-				new Notice("请输入有效的十六进制颜色，例如 #5FADDD");
+				new Notice("Enter a valid hex color, for example #5FADDD");
 				hexInput.value = this.plugin.settings.color;
 				return;
 			}

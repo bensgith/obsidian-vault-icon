@@ -7,7 +7,7 @@
 ## 功能
 
 - **每个 vault 独立配色**：颜色保存在各自 vault 的 `.obsidian/plugins/vault-color-icon/data.json` 里，互不影响。
-- **10 个预设颜色**：原紫、天蓝、海蓝、青碧、翠绿、柠檬黄、橙色、绯红、玫粉、石墨灰。
+- **10 个预设颜色**：Purple、Sky Blue、Ocean Blue、Teal、Emerald、Lemon Yellow、Orange、Crimson、Rose Pink、Graphite。
 - **自定义任意颜色**：在设置页用调色器挑选，或输入十六进制色值（如 `#5FADDD`）。
 - **整枚宝石变色**：以 Obsidian 原始宝石图标为底，按所选颜色做 HSV 重新着色，保留原本的渐变与高光质感，不是只加一个小角标。
 - **立即生效**：在设置页点选颜色后，当前 vault 的窗口（含它的设置等附属窗口）立即换色，无需重启。
@@ -18,16 +18,16 @@
 
 | 预设 | 颜色 |
 | --- | --- |
-| 原紫 | `#926CDD` |
-| 天蓝 | `#5FADDD` |
-| 海蓝 | `#4F7FE8` |
-| 青碧 | `#45D1C6` |
-| 翠绿 | `#62DD98` |
-| 柠檬黄 | `#E9D05D` |
-| 橙色 | `#E28F5E` |
-| 绯红 | `#DD6473` |
-| 玫粉 | `#E86FB0` |
-| 石墨灰 | `#9AA3AE` |
+| Purple | `#926CDD` |
+| Sky Blue | `#5FADDD` |
+| Ocean Blue | `#4F7FE8` |
+| Teal | `#45D1C6` |
+| Emerald | `#62DD98` |
+| Lemon Yellow | `#E9D05D` |
+| Orange | `#E28F5E` |
+| Crimson | `#DD6473` |
+| Rose Pink | `#E86FB0` |
+| Graphite | `#9AA3AE` |
 
 ![调色板](docs/palette.png)
 
@@ -64,9 +64,9 @@ git clone https://github.com/bensgith/obsidian-vault-icon.git "<你的 vault>/.o
 
 ## 使用
 
-- **预设颜色**：点击色块立即换色并保存；当前颜色右上角有 ✓ 标记。
-- **自定义颜色**：设置页底部「自定义颜色」区域，可直接在调色器里选色，或在右侧输入 `#RRGGBB` 后回车。
-- **恢复默认**：选「原紫」即可。
+- **Preset colors**：点击色块立即换色并保存；当前颜色右上角有 ✓ 标记。
+- **Custom color**：设置页底部「Custom color」区域，可直接在调色器里选色，或在右侧输入 `#RRGGBB` 后回车。
+- **恢复默认**：选「Purple」即可。
 - 停用插件后当前会话图标不会立刻复原，重启 Obsidian 或重新加载后恢复默认。
 
 ## 工作原理
