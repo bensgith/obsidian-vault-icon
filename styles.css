@@ -99,13 +99,6 @@
 	color: var(--text-muted);
 }
 
-.vci-hero-hint {
-	margin-top: 10px;
-	font-size: var(--font-ui-smaller);
-	line-height: 1.4;
-	color: var(--text-faint);
-}
-
 .vci-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));

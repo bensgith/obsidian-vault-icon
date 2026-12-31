@@ -638,7 +638,6 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		});
 		hero.createDiv({ cls: "vci-hero-name", text: presetName || "自定义颜色" });
 		hero.createDiv({ cls: "vci-hero-hex", text: current });
-		hero.createDiv({ cls: "vci-hero-hint", text: "任务栏 / 窗口图标预览" });
 
 		/* ---- Custom color ---- */
 		cards.createEl("h3", { cls: "vci-h3", text: "自定义颜色" });
