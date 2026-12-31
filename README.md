@@ -1,22 +1,24 @@
 # Vault Color Icon
 
-给每个 Obsidian vault 一个专属颜色的窗口 / 任务栏图标。同时打开多个库时，不用点开窗口，扫一眼任务栏就能分清哪个是哪个。
+**English** | [简体中文](README.zh.md)
 
-![设置界面](docs/settings.png)
+Give each Obsidian vault its own color for its window and taskbar icon. When you have several vaults open at once, you can tell them apart at a glance in the taskbar without switching to each window.
 
-## 功能
+![Settings screen](docs/settings.png)
 
-- **每个 vault 独立配色**：颜色保存在各自 vault 的 `.obsidian/plugins/vault-color-icon/data.json` 里，互不影响。
-- **10 个预设颜色**：Purple、Sky Blue、Ocean Blue、Teal、Emerald、Lemon Yellow、Orange、Crimson、Rose Pink、Graphite。
-- **自定义任意颜色**：在设置页用调色器挑选，或输入十六进制色值（如 `#5FADDD`）。
-- **整枚宝石变色**：以 Obsidian 原始宝石图标为底，按所选颜色做 HSV 重新着色，保留原本的渐变与高光质感，不是只加一个小角标。
-- **立即生效**：在设置页点选颜色后，当前 vault 的窗口（含它的设置等附属窗口）立即换色，无需重启。
-- **按需生成 + 缓存**：`icon.ico` 只在颜色变化、文件缺失或插件升级后重建；颜色没变且 `icon.ico` 已存在时直接复用，只调用 `setIcon`。
-- **完全本地**：不联网、不读取笔记内容；图标全部在本地生成。
+## Features
 
-## 效果
+- **Per-vault colors**: Each vault's color is stored in its own `.obsidian/plugins/vault-color-icon/data.json`, so vaults do not affect one another.
+- **10 preset colors**: Purple, Sky Blue, Ocean Blue, Teal, Emerald, Lemon Yellow, Orange, Crimson, Rose Pink, Graphite.
+- **Any custom color**: Pick one with the color picker on the settings page, or enter a hex value (for example, `#5FADDD`).
+- **Recolors the whole gem**: Uses Obsidian's original gem icon as the base and applies HSV recoloring for the selected color, preserving the original gradients and glossy highlights rather than adding just a small badge.
+- **Immediate effect**: After you choose a color on the settings page, the current vault's windows (including its Settings and other auxiliary windows) change color immediately, with no restart required.
+- **Generated on demand and cached**: `icon.ico` is rebuilt only when the color changes, the file is missing, or the plugin is upgraded; when the color is unchanged and `icon.ico` exists, it is reused as-is and only `setIcon` is called.
+- **Fully local**: No network access and no reading of note contents; all icons are generated locally.
 
-| 预设 | 颜色 |
+## Palette
+
+| Preset | Color |
 | --- | --- |
 | Purple | `#926CDD` |
 | Sky Blue | `#5FADDD` |
@@ -29,83 +31,83 @@
 | Rose Pink | `#E86FB0` |
 | Graphite | `#9AA3AE` |
 
-![调色板](docs/palette.png)
+![Palette](docs/palette.png)
 
-## 安装
+## Installation
 
-适用于 Obsidian 桌面版（`minAppVersion: 1.5.0`，`isDesktopOnly: true`）。Windows 任务栏效果经过实测；macOS / Linux 未测试。
+Works with Obsidian desktop (`minAppVersion: 1.5.0`, `isDesktopOnly: true`). The taskbar effect has been tested on Windows; macOS and Linux are untested.
 
-> 每个想变色的 vault 都需要单独安装一次，并各自选择颜色。
+> Each vault you want to recolor needs its own installation and its own color selection.
 
-### 方式一：下载 Release（推荐）
+### Option 1: Download a release (recommended)
 
-1. 打开 [最新 Release](https://github.com/bensgith/obsidian-vault-icon/releases/latest)。
-2. 下载 `vault-color-icon-2.0.1.zip` 并解压；也可以直接下载 Release 里的 `main.js`、`manifest.json`、`styles.css`、`versions.json` 四个文件。
-3. 把 `vault-color-icon` 文件夹放到目标 vault 的 `.obsidian/plugins/` 下：
+1. Open the [latest release](https://github.com/bensgith/obsidian-vault-icon/releases/latest).
+2. Download and extract `vault-color-icon-2.0.1.zip`; alternatively, download the four files `main.js`, `manifest.json`, `styles.css`, and `versions.json` directly from the release.
+3. Place the `vault-color-icon` folder under the target vault's `.obsidian/plugins/`:
 
    ```text
-   <你的 vault>/.obsidian/plugins/vault-color-icon/
+   <your vault>/.obsidian/plugins/vault-color-icon/
    ├── main.js
    ├── manifest.json
    ├── styles.css
    └── versions.json
    ```
 
-4. 重启 Obsidian（或重新加载），进入 设置 → 第三方插件，关闭受限模式，启用 **Vault Color Icon**。
-5. 在该 vault 的设置侧栏点击 **Vault Color Icon**，选择想要的颜色。
+4. Restart Obsidian (or reload it), go to Settings → Community plugins, turn off Restricted mode, and enable **Vault Color Icon**.
+5. In that vault's settings sidebar, click **Vault Color Icon** and choose the color you want.
 
-### 方式二：克隆仓库
+### Option 2: Clone the repository
 
 ```bash
-git clone https://github.com/bensgith/obsidian-vault-icon.git "<你的 vault>/.obsidian/plugins/vault-color-icon"
+git clone https://github.com/bensgith/obsidian-vault-icon.git "<your vault>/.obsidian/plugins/vault-color-icon"
 ```
 
-然后在 Obsidian 中启用插件即可；`icon.ico` 会在首次加载时自动生成在插件目录里。
+Then enable the plugin in Obsidian; `icon.ico` is generated automatically in the plugin folder on first load.
 
-## 使用
+## Usage
 
-- **Preset colors**：点击色块立即换色并保存；当前颜色右上角有 ✓ 标记。
-- **Custom color**：设置页底部「Custom color」区域，可直接在调色器里选色，或在右侧输入 `#RRGGBB` 后回车。
-- **恢复默认**：选「Purple」即可。
-- 停用插件后当前会话图标不会立刻复原，重启 Obsidian 或重新加载后恢复默认。
+- **Preset colors**: Click a swatch to change the color and save it immediately; the current color has a ✓ mark in its top-right corner.
+- **Custom color**: In the **Custom color** section at the bottom of the settings page, either pick a color in the picker or enter `#RRGGBB` on the right and press Enter.
+- **Restore the default**: Select **Purple**.
+- After the plugin is disabled, the icon in the current session does not revert immediately; restart or reload Obsidian to restore the default.
 
-## 工作原理
+## How it works
 
-1. 插件内嵌一张 512×512 的 Obsidian 宝石 PNG（base64 data URL）。
-2. 根据所选颜色的 HSV：色相平移，饱和度 / 明度按原图均值等比缩放，在 Canvas 中重新着色，保持原有明暗层次。
-3. 用 `nativeImage` 缩放到 16 / 20 / 24 / 32 / 40 / 48 / 64 / 96 / 128 / 256 多个尺寸，打包成多尺寸 `.ico`，写入插件目录的 `icon.ico`。
-4. 通过 Electron 的 `BrowserWindow.setIcon()` 应用到该 vault 的窗口（含同 vault 的设置窗口）。
-5. 颜色设置通过 Obsidian 的 `saveData()` 保存到本 vault 的插件 `data.json`，同时记录 `iconColor`（`icon.ico` 对应的颜色）和 `iconRevision`（图标生成规则版本）。
-6. 每次加载插件时先检查：`data.json` 里的 `color` 与 `iconColor` 相同、`iconRevision` 与当前版本相同且 `icon.ico` 存在，就直接 `setIcon(icon.ico)`；否则才重新着色并重写 `icon.ico`。
+1. The plugin embeds a 512×512 PNG of the Obsidian gem (a base64 data URL).
+2. Using the selected color's HSV: the hue is shifted, saturation and value are scaled relative to the original image's averages, and the icon is recolored on a Canvas while preserving the original light and dark layers.
+3. `nativeImage` scales it to 16 / 20 / 24 / 32 / 40 / 48 / 64 / 96 / 128 / 256, packs the sizes into a multi-size `.ico`, and writes `icon.ico` to the plugin folder.
+4. Electron's `BrowserWindow.setIcon()` applies it to that vault's windows (including the Settings window for the same vault).
+5. Color settings are saved with Obsidian's `saveData()` to this vault's plugin `data.json`, along with `iconColor` (the color `icon.ico` corresponds to) and `iconRevision` (the icon generation rule version).
+6. Each time the plugin loads, it first checks whether `color` matches `iconColor` in `data.json`, `iconRevision` matches the current version, and `icon.ico` exists; if so, it calls `setIcon(icon.ico)` directly. Otherwise, it recolors and rewrites `icon.ico`.
 
-## 隐私
+## Privacy
 
-- 不联网、不读取笔记内容、不收集任何数据。
-- 运行时只会在插件目录写入两个本地文件：`icon.ico`（生成的图标）和 `data.json`（颜色设置与缓存元信息）。
+- No network access, no reading of note contents, and no data collection.
+- At runtime, it writes only two local files to the plugin folder: `icon.ico` (the generated icon) and `data.json` (color settings and cache metadata).
 
-## 目录结构
+## Directory structure
 
 ```text
 vault-color-icon/
-├── main.js          # 插件本体（内嵌基础图标，无需构建步骤）
-├── manifest.json    # 插件清单
-├── styles.css       # 设置页样式
-├── versions.json    # 版本映射
-├── docs/            # README 截图
+├── main.js          # Plugin code (base icon embedded; no build step required)
+├── manifest.json    # Plugin manifest
+├── styles.css       # Settings page styles
+├── versions.json    # Version mapping
+├── docs/            # README screenshots
 ├── CHANGELOG.md
 ├── LICENSE
 └── README.md
 ```
 
-## 说明
+## Notes
 
-- 这是一个非官方插件，不在 Obsidian 社区插件市场里，也没有自动更新；升级时覆盖 `main.js` 等文件后重载插件即可，`data.json` 中的颜色设置会保留。
-- 图标基于 Obsidian 应用图标重新着色，Obsidian 名称与图标归 Obsidian 所有；本插件与 Obsidian 官方无关。
-- 若想在多个 vault 批量使用：把 `vault-color-icon` 文件夹复制到各 vault 的 `.obsidian/plugins/`，并在该 vault 的 `.obsidian/community-plugins.json` 数组中加入 `"vault-color-icon"`（或启用后由 Obsidian 自动写入）。
+- This is an unofficial plugin. It is not in the Obsidian community plugin marketplace and has no auto-updates. To upgrade, overwrite `main.js` and the other files and reload the plugin; the color setting in `data.json` is preserved.
+- The icon is recolored from the Obsidian app icon. The Obsidian name and icon belong to Obsidian; this plugin is not affiliated with Obsidian.
+- To use it across multiple vaults in bulk: copy the `vault-color-icon` folder into each vault's `.obsidian/plugins/`, and add `"vault-color-icon"` to that vault's `.obsidian/community-plugins.json` array (or let Obsidian write it automatically after you enable the plugin).
 
-## 更新日志
+## Changelog
 
-见 [CHANGELOG.md](CHANGELOG.md)。
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
