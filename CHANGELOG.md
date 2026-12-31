@@ -6,6 +6,7 @@
 
 - The settings tab preset color grid is more compact: swatch tiles use denser 66px columns with 6px gaps, smaller 27px icons, tighter padding/radius, 10px color names, and 8px monospace hex labels, so all 10 preset colors fit more comfortably. Hero, custom color, footnote, and hover/active/focus styling are unchanged.
 - The settings tab now uses a two-column layout: preset colors, custom color controls, and the footnote are in the left column, while a sticky 180px preview card with the current icon on the right follows scrolling; at narrow container widths the preview card moves above a single column.
+- The settings tab now uses a card layout: an intro card, a preset color card with the current icon preview embedded in a right-hand panel (collapsing above the presets at narrow widths), and a custom color card; the footer note explaining per-vault independence has been removed.
 
 ### Fixed
 
