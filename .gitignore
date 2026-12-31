@@ -1,0 +1,18 @@
+# Obsidian runtime files
+.obsidian/
+data.json
+icon.ico
+
+# Dependencies / build output
+node_modules/
+dist/
+build/
+*.zip
+*.log
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

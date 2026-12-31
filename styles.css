@@ -1,0 +1,163 @@
+/* Vault Color Icon — settings tab */
+
+.vci-settings {
+	max-width: 780px;
+}
+
+.vci-settings .vci-intro {
+	margin-top: -6px;
+	margin-bottom: 18px;
+	color: var(--text-muted);
+	line-height: 1.6;
+}
+
+.vci-hero {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	padding: 16px 20px;
+	margin-bottom: 6px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 14px;
+	background: var(--background-secondary);
+}
+
+.vci-hero-icon {
+	flex: none;
+	width: 88px;
+	height: 88px;
+	object-fit: contain;
+}
+
+.vci-hero-text {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.vci-hero-title {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.vci-hero-sub {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+}
+
+.vci-hero-name {
+	font-size: 1.4em;
+	font-weight: 700;
+	color: var(--text-normal);
+}
+
+.vci-hero-hex {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.vci-settings .vci-h3 {
+	margin: 24px 0 10px;
+	font-size: var(--font-ui-medium);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.vci-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+	gap: 10px;
+}
+
+.vci-settings button.vci-swatch {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	height: auto;
+	min-height: 0;
+	padding: 12px 6px 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.vci-settings button.vci-swatch:hover {
+	border-color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+}
+
+.vci-settings button.vci-swatch:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+}
+
+.vci-settings button.vci-swatch.is-active {
+	border-color: var(--interactive-accent);
+	box-shadow: 0 0 0 1px var(--interactive-accent);
+	background: var(--background-secondary-alt, var(--background-secondary));
+}
+
+.vci-swatch-icon {
+	width: 52px;
+	height: 52px;
+	object-fit: contain;
+	pointer-events: none;
+	user-select: none;
+}
+
+.vci-swatch-name {
+	margin-top: 4px;
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.vci-settings button.vci-swatch.is-active .vci-swatch-name::after {
+	content: " ✓";
+	color: var(--interactive-accent);
+}
+
+.vci-swatch-hex {
+	font-family: var(--font-monospace);
+	font-size: 0.76em;
+	color: var(--text-faint);
+	line-height: 1.3;
+}
+
+.vci-custom {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.vci-custom-color {
+	width: 46px;
+	height: 34px;
+	padding: 2px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-secondary);
+	cursor: pointer;
+}
+
+.vci-custom-hex {
+	width: 110px;
+	font-family: var(--font-monospace);
+	text-transform: uppercase;
+}
+
+.vci-footnote {
+	margin-top: 26px;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.6;
+}
