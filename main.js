@@ -10,6 +10,7 @@
 const { Plugin, PluginSettingTab, Setting, Notice } = require("obsidian");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 const { nativeImage } = require("electron");
 
 const PLUGIN_ID = "vault-color-icon";
@@ -17,22 +18,24 @@ const DEFAULT_SETTINGS = {
 	color: "#926CDD",
 	iconColor: "",
 	iconRevision: "",
+	iconSize: 0,
+	iconHash: "",
 };
 /* Bump whenever icon generation/output changes, so old icon.ico files are rebuilt once. */
 const ICON_REVISION = "2.0.1";
 
 /** Curated presets. The hex is the representative (average) colour of the rendered icon. */
 const PRESET_COLORS = [
-	{ name: "原紫", hex: "#926CDD" },
-	{ name: "天蓝", hex: "#5FADDD" },
-	{ name: "海蓝", hex: "#4F7FE8" },
-	{ name: "青碧", hex: "#45D1C6" },
-	{ name: "翠绿", hex: "#62DD98" },
-	{ name: "柠檬黄", hex: "#E9D05D" },
-	{ name: "橙色", hex: "#E28F5E" },
-	{ name: "绯红", hex: "#DD6473" },
-	{ name: "玫粉", hex: "#E86FB0" },
-	{ name: "石墨灰", hex: "#9AA3AE" },
+	{ name: "Purple", hex: "#926CDD" },
+	{ name: "Sky Blue", hex: "#5FADDD" },
+	{ name: "Ocean Blue", hex: "#4F7FE8" },
+	{ name: "Teal", hex: "#45D1C6" },
+	{ name: "Emerald", hex: "#62DD98" },
+	{ name: "Lemon Yellow", hex: "#E9D05D" },
+	{ name: "Orange", hex: "#E28F5E" },
+	{ name: "Crimson", hex: "#DD6473" },
+	{ name: "Rose Pink", hex: "#E86FB0" },
+	{ name: "Graphite", hex: "#9AA3AE" },
 ];
 
 /* Embedded 512×512 Obsidian gem icon (PNG data URL), injected at build time. */
@@ -46,6 +49,105 @@ const BASE_SAT = 0.526;
 const BASE_VAL = 0.8667;
 
 const ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
+
+/* ---------------------------------------------------------------------------
+ * Electron remote resolution
+ *
+ * Obsidian is an Electron app whose renderer normally has Node's `require`
+ * available, but the module that exposes the `remote` API differs between
+ * Obsidian / Electron builds:
+ *   - Modern Obsidian bundles `@electron/remote` (the maintained replacement
+ *     for Electron's removed built-in `remote` module).
+ *   - Older Electron releases still expose `remote` on the `electron` module
+ *     itself (`require("electron").remote`).
+ *   - Some builds only expose a Node-style require on `window.require`, and
+ *     Obsidian historically also attached helpers to `window.electron`.
+ * We try the most likely routes in order and accept the first one that gives
+ * us a usable `BrowserWindow`. If none work (for example a future Obsidian
+ * release removes or renames the module), the plugin keeps working normally —
+ * colors, previews and icon.ico caching do not depend on remote — and the
+ * caller shows a single Notice instead of failing silently on every focus.
+ * A successful module is cached; failures are not cached so a transient
+ * early-load state can recover on a later attempt.
+ * ------------------------------------------------------------------------- */
+let _cachedElectronRemote;
+
+function resolveElectronRemote() {
+	if (_cachedElectronRemote !== undefined) return _cachedElectronRemote;
+
+	const attempts = [
+		// 1. Modern Obsidian: @electron/remote is resolvable from the renderer.
+		() => require("@electron/remote"),
+		// 2. Same module through Obsidian's Node-style window.require bridge.
+		() => (typeof window !== "undefined" && window.require ? window.require("@electron/remote") : null),
+		// 3. Older Electron: remote was part of the electron module itself.
+		() => {
+			const electron = require("electron");
+			return electron && electron.remote;
+		},
+		// 4. The same legacy module reached through window.require.
+		() => {
+			if (typeof window === "undefined" || !window.require) return null;
+			const electron = window.require("electron");
+			return electron && electron.remote;
+		},
+		// 5. Obsidian-specific bridges some builds expose on window.
+		() => (typeof window !== "undefined" && window.electron ? window.electron.remote : null),
+		() => (typeof window !== "undefined" ? window.electronRemote : null),
+	];
+
+	for (const attempt of attempts) {
+		try {
+			const candidate = attempt();
+			if (
+				candidate &&
+				candidate.BrowserWindow &&
+				typeof candidate.BrowserWindow.getAllWindows === "function" &&
+				typeof candidate.getCurrentWindow === "function"
+			) {
+				_cachedElectronRemote = candidate;
+				return candidate;
+			}
+		} catch (e) {
+			// This route is unavailable in the current build; try the next one.
+		}
+	}
+	return null;
+}
+
+/* ---------------------------------------------------------------------------
+ * Same-vault window matching
+ *
+ * Obsidian desktop window titles follow the pattern
+ *   "<file> - <vault name> - Obsidian <version>"  (main window with a note open,
+ *                                                  e.g. "... - Obsidian 1.16.2")
+ *   "<vault name> - Obsidian <version>"           (main window with no note)
+ *   "<page> - <vault name> - Obsidian <version>"  (same-vault auxiliary windows
+ *                                                  such as Settings or pop-out
+ *                                                  panes; <page> is localized)
+ * On macOS the app-name/version suffix may be absent, or the title may be just
+ * the vault name. We therefore:
+ *   1. Strip one trailing " - Obsidian" app suffix, an optional version
+ *      number such as " 1.16.2", and an optional parenthetical build tag such
+ *      as " (Beta)" when present.
+ *   2. Match when the remainder is exactly the vault name, or ends with
+ *      " - <vault name>" on a separator boundary.
+ * Matching on the " - " boundary (instead of .includes()/.endsWith(vault))
+ * keeps "Work" and "My Work" distinct while still matching localized
+ * "Settings - Work" auxiliary titles. Vault names that themselves contain
+ * " - " work because the full name is compared after the last separator.
+ * ------------------------------------------------------------------------- */
+const OBSIDIAN_TITLE_SUFFIX = /\s+-\s+Obsidian(?:\s*\([^)]*\))?(?:\s+\d+(?:\.\d+)*)?(?:\s*\([^)]*\))?\s*$/;
+
+function windowBelongsToVault(title, vaultName) {
+	if (typeof title !== "string" || typeof vaultName !== "string") return false;
+	const name = vaultName.trim();
+	const raw = title.trim();
+	if (!name || !raw) return false;
+	const stripped = raw.replace(OBSIDIAN_TITLE_SUFFIX, "");
+	if (!stripped) return false;
+	return stripped === name || stripped.endsWith(" - " + name);
+}
 
 function normalizeHex(input) {
 	let s = String(input == null ? "" : input).trim().replace(/^#/, "");
@@ -159,6 +261,48 @@ function buildIco(entries) {
 	return Buffer.concat([header, table, ...entries.map((e) => e.data)]);
 }
 
+const ICON_PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function sha256Hex(buffer) {
+	return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+/**
+ * Structural validation for an icon.ico generated by buildIco().
+ * Checks the ICONDIR header (reserved=0, type=1), that the image count and
+ * every directory entry width/height/bit-depth match ICON_SIZES, that entries
+ * are contiguous PNG payloads within the file, and that the total length is
+ * exactly the sum of header + table + payloads. Truncated, padded or
+ * externally corrupted files fail here even if their stored hash is stale.
+ */
+function isValidIcoBuffer(buffer) {
+	if (!Buffer.isBuffer(buffer) || buffer.length < 6) return false;
+	if (buffer.readUInt16LE(0) !== 0) return false; // reserved
+	if (buffer.readUInt16LE(2) !== 1) return false; // type: icon
+	const count = buffer.readUInt16LE(4);
+	if (count !== ICON_SIZES.length) return false;
+	const tableEnd = 6 + 16 * count;
+	if (buffer.length < tableEnd) return false;
+	let expectedOffset = tableEnd;
+	for (let i = 0; i < count; i++) {
+		const at = 6 + i * 16;
+		const expectedDim = ICON_SIZES[i] >= 256 ? 0 : ICON_SIZES[i];
+		if (buffer.readUInt8(at) !== expectedDim) return false;
+		if (buffer.readUInt8(at + 1) !== expectedDim) return false;
+		if (buffer.readUInt16LE(at + 4) !== 1) return false; // color planes
+		if (buffer.readUInt16LE(at + 6) !== 32) return false; // bits per pixel
+		const size = buffer.readUInt32LE(at + 8);
+		const offset = buffer.readUInt32LE(at + 12);
+		if (size === 0) return false;
+		if (offset !== expectedOffset) return false;
+		if (offset + size > buffer.length) return false;
+		if (size < ICON_PNG_SIGNATURE.length) return false;
+		if (!buffer.subarray(offset, offset + ICON_PNG_SIGNATURE.length).equals(ICON_PNG_SIGNATURE)) return false;
+		expectedOffset += size;
+	}
+	return expectedOffset === buffer.length;
+}
+
 class VaultColorIconPlugin extends Plugin {
 	async onload() {
 		await this.loadSettings();
@@ -167,6 +311,9 @@ class VaultColorIconPlugin extends Plugin {
 		this._baseImagePromise = null;
 		this._iconPath = null;
 		this._colorSeq = 0;
+		this._appliedSeq = 0;
+		this._saveChain = Promise.resolve();
+		this._windowIconUnavailableNotified = false;
 
 		this.addSettingTab(new VaultColorIconSettingTab(this.app, this));
 		// Re-apply when this vault's window regains focus, in case the shell reset it.
@@ -234,34 +381,97 @@ class VaultColorIconPlugin extends Plugin {
 		return url;
 	}
 
+	/**
+	 * Cache validity: besides color/revision metadata, data.json stores iconSize
+	 * and the sha256 iconHash of the generated icon.ico. A cached file is usable
+	 * only when its byte length and sha256 match those stored values and its ICO
+	 * structure passes isValidIcoBuffer(). Data written by older versions has no
+	 * iconSize/iconHash fields; it is treated as a miss, regenerated once, and the
+	 * new fields are recorded so subsequent loads hit the cache again.
+	 */
 	isIconFileUsable(iconPath) {
 		try {
-			const st = fs.statSync(iconPath);
-			return st.isFile() && st.size > 0;
+			const buf = fs.readFileSync(iconPath);
+			if (!Buffer.isBuffer(buf) || buf.length === 0) return false;
+			if (buf.length !== this.settings.iconSize) return false;
+			const expectedHash = this.settings.iconHash;
+			if (typeof expectedHash !== "string" || expectedHash.length === 0) return false;
+			if (sha256Hex(buf) !== expectedHash) return false;
+			return isValidIcoBuffer(buf);
 		} catch (e) {
 			return false;
 		}
 	}
 
 	/**
+	 * Persist the current settings snapshot through a serialized promise chain.
+	 * Only the most recently applied task (seq === _appliedSeq) may write, so a
+	 * slow earlier save can never overwrite a newer successful color; if the
+	 * newer task failed and rolled back, the older task is still the applied one
+	 * and its queued save is allowed to land.
+	 */
+	_queueSave(seq) {
+		const snapshot = {
+			color: this.settings.color,
+			iconColor: this.settings.iconColor,
+			iconRevision: this.settings.iconRevision,
+			iconSize: this.settings.iconSize,
+			iconHash: this.settings.iconHash,
+		};
+		const run = () => {
+			if (seq !== this._appliedSeq) return Promise.resolve();
+			let result;
+			try {
+				result = this.saveData(snapshot);
+			} catch (err) {
+				result = Promise.reject(err);
+			}
+			return Promise.resolve(result).catch((err) => {
+				console.error("Vault Color Icon: failed to save settings", err);
+			});
+		};
+		this._saveChain = this._saveChain.then(run, run);
+		return this._saveChain;
+	}
+
+	/**
 	 * Save the chosen color, regenerate icon.ico, and apply it to this vault's windows.
 	 * If the color and generator revision are unchanged and icon.ico already exists,
 	 * skip the canvas/recolor/ICO work and only re-apply the existing file via setIcon.
+	 * Settings are persisted only after the icon file is written and applied, and
+	 * saves are serialized so rapid color changes cannot persist an older state last.
+	 * Whenever the cache is missed and the icon is actually regenerated, the full
+	 * settings snapshot is persisted once — even during startup (save:false) with
+	 * unchanged metadata — so a rebuilt icon.ico and data.json stay in sync. A true
+	 * cache hit never writes data.json.
 	 */
 	async applyColor(hex, opts = {}) {
 		const color = normalizeHex(hex) || DEFAULT_SETTINGS.color;
 		const seq = ++this._colorSeq;
-		this.settings.color = color;
-		if (opts.save !== false) await this.saveData(this.settings);
-
 		const iconPath = path.join(this.getPluginDir(), "icon.ico");
+		const prev = {
+			color: this.settings.color,
+			iconColor: this.settings.iconColor,
+			iconRevision: this.settings.iconRevision,
+			iconSize: this.settings.iconSize,
+			iconHash: this.settings.iconHash,
+			iconPath: this._iconPath,
+		};
+
 		const iconUpToDate =
 			this.settings.iconColor === color &&
 			this.settings.iconRevision === ICON_REVISION &&
 			this.isIconFileUsable(iconPath);
 		if (iconUpToDate) {
+			this.settings.color = color;
 			this._iconPath = iconPath;
 			if (seq === this._colorSeq) this.applyWindowIcon(iconPath);
+			// Cache hit: only persist when the chosen color actually changed;
+			// re-selecting the already-active color writes nothing.
+			if (opts.save !== false && prev.color !== color && seq === this._colorSeq) {
+				this._appliedSeq = seq;
+				await this._queueSave(seq);
+			}
 			return;
 		}
 
@@ -277,33 +487,68 @@ class VaultColorIconPlugin extends Plugin {
 			const ico = buildIco(entries);
 			fs.writeFileSync(iconPath, ico);
 			this._iconPath = iconPath;
+			const iconSize = ico.length;
+			const iconHash = sha256Hex(ico);
 
-			const metaChanged = this.settings.iconColor !== color || this.settings.iconRevision !== ICON_REVISION;
+			// Apply to windows first; settings and data.json are committed below.
+			if (seq === this._colorSeq) this.applyWindowIcon(iconPath);
+
+			this.settings.color = color;
 			this.settings.iconColor = color;
 			this.settings.iconRevision = ICON_REVISION;
-			if (metaChanged) await this.saveData(this.settings);
+			this.settings.iconSize = iconSize;
+			this.settings.iconHash = iconHash;
 
-			if (seq === this._colorSeq) this.applyWindowIcon(iconPath);
+			// The icon was actually regenerated (cache miss): persist the full
+			// settings snapshot exactly once, even for startup save:false with
+			// unchanged metadata, so data.json and the rebuilt icon stay in sync.
+			this._appliedSeq = seq;
+			await this._queueSave(seq);
 		} catch (err) {
-			console.error("Vault Color Icon: failed to update icon", err);
-			new Notice("Vault Color Icon: 无法生成图标，请查看控制台日志。");
+			// Settings were not mutated yet; restore defensively so memory always
+			// matches the still-active icon when generation fails.
+			if (seq === this._colorSeq) {
+				this.settings.color = prev.color;
+				this.settings.iconColor = prev.iconColor;
+				this.settings.iconRevision = prev.iconRevision;
+				this.settings.iconSize = prev.iconSize;
+				this.settings.iconHash = prev.iconHash;
+				this._iconPath = prev.iconPath;
+				console.error("Vault Color Icon: failed to update icon", err);
+				new Notice("Vault Color Icon: Could not generate the icon. Check the console for details.");
+			} else {
+				console.error("Vault Color Icon: stale icon update failed", err);
+			}
 		}
 	}
 
 	/** Apply the icon to this vault's main window and any of its auxiliary windows (e.g. Settings). */
 	applyWindowIcon(iconPath) {
 		if (!iconPath) return;
+		const remote = resolveElectronRemote();
+		if (!remote) {
+			// No Electron remote route worked; keep color settings, previews and
+			// icon.ico caching functional and notify the user only once so the
+			// focus re-apply does not spam Notices.
+			if (!this._windowIconUnavailableNotified) {
+				this._windowIconUnavailableNotified = true;
+				console.error("Vault Color Icon: Electron remote is unavailable; window icon was not applied.");
+				new Notice("Vault Color Icon: Unable to access Electron remote; the window icon was not applied. Your color setting and icon cache are unaffected.");
+			}
+			return;
+		}
 		try {
-			const remote = require("@electron/remote");
 			const current = remote.getCurrentWindow();
-			const suffix = " - " + this.app.vault.getName() + " - Obsidian";
+			const vaultName = this.app.vault.getName();
 			const wins = remote.BrowserWindow.getAllWindows();
 			for (const win of wins) {
 				if (!win || win.isDestroyed()) continue;
+				// The window this code runs in always belongs to this vault; for
+				// other windows (Settings, pop-outs, etc.) parse the title.
 				let belongs = win === current;
 				if (!belongs) {
 					try {
-						belongs = String(win.getTitle() || "").includes(suffix);
+						belongs = windowBelongsToVault(String(win.getTitle() || ""), vaultName);
 					} catch (e) {
 						belongs = false;
 					}
@@ -345,27 +590,23 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		const current = normalizeHex(this.plugin.settings.color) || DEFAULT_SETTINGS.color;
 		const presetName = this.plugin.getPresetName(current);
 
-		containerEl.createEl("h2", { text: "Vault Color Icon" });
-		containerEl.createEl("p", {
+		/* ---- Card layout: headings outside cards, intro, presets + preview, custom color ---- */
+		const cards = containerEl.createDiv({ cls: "vci-cards" });
+
+		cards.createEl("h2", { cls: "vci-h2", text: "Vault Color Icon" });
+		const introCard = cards.createDiv({ cls: "vci-card vci-card-intro" });
+		introCard.createEl("p", {
 			cls: "vci-intro",
-			text: "给当前 vault 的 Obsidian 窗口图标换一种颜色，在任务栏里就能一眼区分不同的库。更改会立即生效，并只保存在当前 vault。",
+			text: "Give this vault a different Obsidian window icon color so you can tell vaults apart at a glance in the taskbar. Changes apply immediately and are saved only for this vault.",
 		});
 
-		/* ---- Current icon preview ---- */
-		const hero = containerEl.createDiv({ cls: "vci-hero" });
-		const heroImg = hero.createEl("img", { cls: "vci-hero-icon", attr: { alt: "", draggable: "false" } });
-		this.plugin.renderColorDataUrl(current, 176).then((url) => {
-			if (heroImg.isConnected) heroImg.src = url;
-		});
-		const heroText = hero.createDiv({ cls: "vci-hero-text" });
-		heroText.createDiv({ cls: "vci-hero-title", text: "当前图标" });
-		const heroSub = heroText.createDiv({ cls: "vci-hero-sub" });
-		heroSub.createSpan({ cls: "vci-hero-name", text: presetName || "自定义颜色" });
-		heroSub.createSpan({ cls: "vci-hero-hex", text: current });
+		/* ---- Preset swatches + embedded preview ---- */
+		cards.createEl("h3", { cls: "vci-h3", text: "Preset colors" });
+		const presetCard = cards.createDiv({ cls: "vci-card vci-card-preset" });
+		const presetCols = presetCard.createDiv({ cls: "vci-preset-cols" });
+		const main = presetCols.createDiv({ cls: "vci-preset-main" });
 
-		/* ---- Preset swatches ---- */
-		containerEl.createEl("h3", { cls: "vci-h3", text: "预设颜色" });
-		const grid = containerEl.createDiv({ cls: "vci-grid" });
+		const grid = main.createDiv({ cls: "vci-grid" });
 		for (const preset of PRESET_COLORS) {
 			const active = preset.hex === current;
 			const btn = grid.createEl("button", {
@@ -388,19 +629,30 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 			});
 		}
 
+		/* ---- Current icon preview (embedded right panel) ---- */
+		const hero = presetCols.createDiv({ cls: "vci-hero" });
+		hero.createDiv({ cls: "vci-hero-title", text: "Current icon" });
+		const heroImg = hero.createEl("img", { cls: "vci-hero-icon", attr: { alt: "", draggable: "false" } });
+		this.plugin.renderColorDataUrl(current, 176).then((url) => {
+			if (heroImg.isConnected) heroImg.src = url;
+		});
+		hero.createDiv({ cls: "vci-hero-name", text: presetName || "Custom color" });
+		hero.createDiv({ cls: "vci-hero-hex", text: current });
+
 		/* ---- Custom color ---- */
-		containerEl.createEl("h3", { cls: "vci-h3", text: "自定义颜色" });
-		const customSetting = new Setting(containerEl)
-			.setName("选择任意颜色")
-			.setDesc("在调色器里挑颜色，或输入十六进制色值（如 #5FADDD），宝石图标会按所选颜色重新着色。");
+		cards.createEl("h3", { cls: "vci-h3", text: "Custom color" });
+		const customCard = cards.createDiv({ cls: "vci-card vci-card-custom" });
+		const customSetting = new Setting(customCard)
+			.setName("Pick any color")
+			.setDesc("Choose a color in the picker, or enter a hex value (e.g. #5FADDD). The gem icon is recolored to match.");
 		const ctrl = customSetting.controlEl.createDiv({ cls: "vci-custom" });
 		const colorInput = ctrl.createEl("input", {
 			cls: "vci-custom-color",
-			attr: { type: "color", value: current, "aria-label": "选择颜色" },
+			attr: { type: "color", value: current, "aria-label": "Choose color" },
 		});
 		const hexInput = ctrl.createEl("input", {
 			cls: "vci-custom-hex",
-			attr: { type: "text", value: current, maxlength: "7", spellcheck: "false", "aria-label": "十六进制色值" },
+			attr: { type: "text", value: current, maxlength: "7", spellcheck: "false", "aria-label": "Hex color value" },
 		});
 
 		let debounce = null;
@@ -423,7 +675,7 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		const commitHex = async () => {
 			const norm = normalizeHex(hexInput.value);
 			if (!norm) {
-				new Notice("请输入有效的十六进制颜色，例如 #5FADDD");
+				new Notice("Enter a valid hex color, for example #5FADDD");
 				hexInput.value = this.plugin.settings.color;
 				return;
 			}
@@ -443,11 +695,6 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 				return;
 			}
 			if (norm !== this.plugin.settings.color) commitHex();
-		});
-
-		containerEl.createEl("p", {
-			cls: "vci-footnote",
-			text: "每个 vault 的颜色互相独立。插件完全在本地运行：不联网、不读取笔记内容；图标只改变窗口/任务栏显示的图标。",
 		});
 	}
 }
