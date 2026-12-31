@@ -35,22 +35,21 @@ Give each Obsidian vault its own color for its window and taskbar icon. When you
 
 ## Installation
 
-Works with Obsidian desktop (`minAppVersion: 1.5.0`, `isDesktopOnly: true`). The taskbar effect has been tested on Windows; macOS and Linux are untested.
+Works with Obsidian desktop (`minAppVersion: 1.6.0`, `isDesktopOnly: true`). The taskbar effect has been tested on Windows; macOS and Linux are untested.
 
 > Each vault you want to recolor needs its own installation and its own color selection.
 
 ### Option 1: Download a release (recommended)
 
 1. Open the [latest release](https://github.com/bensgith/obsidian-vault-icon/releases/latest).
-2. Download and extract `vault-color-icon-2.0.1.zip`; alternatively, download the four files `main.js`, `manifest.json`, `styles.css`, and `versions.json` directly from the release.
-3. Place the `vault-color-icon` folder under the target vault's `.obsidian/plugins/`:
+2. Download the three files `main.js`, `manifest.json`, and `styles.css` from the release.
+3. Create a `vault-color-icon` folder under the target vault's `.obsidian/plugins/` and put the three files in it:
 
    ```text
    <your vault>/.obsidian/plugins/vault-color-icon/
    ├── main.js
    ├── manifest.json
-   ├── styles.css
-   └── versions.json
+   └── styles.css
    ```
 
 4. Restart Obsidian (or reload it), go to Settings → Community plugins, turn off Restricted mode, and enable **Vault Color Icon**.
