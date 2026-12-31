@@ -590,22 +590,22 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		const current = normalizeHex(this.plugin.settings.color) || DEFAULT_SETTINGS.color;
 		const presetName = this.plugin.getPresetName(current);
 
-		/* ---- Card layout: intro, presets + embedded preview, custom color ---- */
+		/* ---- Card layout: headings outside cards, intro, presets + preview, custom color ---- */
 		const cards = containerEl.createDiv({ cls: "vci-cards" });
 
+		cards.createEl("h2", { cls: "vci-h2", text: "Vault Color Icon" });
 		const introCard = cards.createDiv({ cls: "vci-card vci-card-intro" });
-		introCard.createEl("h2", { text: "Vault Color Icon" });
 		introCard.createEl("p", {
 			cls: "vci-intro",
 			text: "给当前 vault 的 Obsidian 窗口图标换一种颜色，在任务栏里就能一眼区分不同的库。更改会立即生效，并只保存在当前 vault。",
 		});
 
 		/* ---- Preset swatches + embedded preview ---- */
+		cards.createEl("h3", { cls: "vci-h3", text: "预设颜色" });
 		const presetCard = cards.createDiv({ cls: "vci-card vci-card-preset" });
 		const presetCols = presetCard.createDiv({ cls: "vci-preset-cols" });
 		const main = presetCols.createDiv({ cls: "vci-preset-main" });
 
-		main.createEl("h3", { cls: "vci-h3", text: "预设颜色" });
 		const grid = main.createDiv({ cls: "vci-grid" });
 		for (const preset of PRESET_COLORS) {
 			const active = preset.hex === current;
@@ -641,8 +641,8 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		hero.createDiv({ cls: "vci-hero-hint", text: "任务栏 / 窗口图标预览" });
 
 		/* ---- Custom color ---- */
+		cards.createEl("h3", { cls: "vci-h3", text: "自定义颜色" });
 		const customCard = cards.createDiv({ cls: "vci-card vci-card-custom" });
-		customCard.createEl("h3", { cls: "vci-h3", text: "自定义颜色" });
 		const customSetting = new Setting(customCard)
 			.setName("选择任意颜色")
 			.setDesc("在调色器里挑颜色，或输入十六进制色值（如 #5FADDD），宝石图标会按所选颜色重新着色。");
