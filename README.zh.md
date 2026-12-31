@@ -35,22 +35,21 @@
 
 ## 安装
 
-适用于 Obsidian 桌面版（`minAppVersion: 1.5.0`，`isDesktopOnly: true`）。Windows 任务栏效果经过实测；macOS / Linux 未测试。
+适用于 Obsidian 桌面版（`minAppVersion: 1.6.0`，`isDesktopOnly: true`）。Windows 任务栏效果经过实测；macOS / Linux 未测试。
 
 > 每个想变色的 vault 都需要单独安装一次，并各自选择颜色。
 
 ### 方式一：下载 Release（推荐）
 
 1. 打开 [最新 Release](https://github.com/bensgith/obsidian-vault-icon/releases/latest)。
-2. 下载 `vault-color-icon-2.0.1.zip` 并解压；也可以直接下载 Release 里的 `main.js`、`manifest.json`、`styles.css`、`versions.json` 四个文件。
-3. 把 `vault-color-icon` 文件夹放到目标 vault 的 `.obsidian/plugins/` 下：
+2. 从 Release 下载 `main.js`、`manifest.json`、`styles.css` 三个文件。
+3. 在目标 vault 的 `.obsidian/plugins/` 下新建 `vault-color-icon` 文件夹，把这三个文件放进去：
 
    ```text
    <你的 vault>/.obsidian/plugins/vault-color-icon/
    ├── main.js
    ├── manifest.json
-   ├── styles.css
-   └── versions.json
+   └── styles.css
    ```
 
 4. 重启 Obsidian（或重新加载），进入 设置 → 第三方插件，关闭受限模式，启用 **Vault Color Icon**。

@@ -1,13 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 — 2026-12-31
 
 ### Changed
 
+- Settings tab headings now follow Obsidian's plugin UI guidelines: the top-level "Vault Color Icon" heading is removed (the settings sidebar already shows the plugin name), and the "Preset colors" and "Custom color" headings use `Setting.setHeading()` instead of raw `<h3>` elements; the card layout, embedded preview, and heading alignment are preserved.
 - The settings tab UI copy is now in English, including headings, preset names, preview labels, custom color labels, aria-labels, and notices. The intro card text now uses `var(--font-ui-small)` so its size matches the body text of the other cards while keeping its muted color and 1.6 line height.
 - The settings tab preset color grid is more compact: swatch tiles use denser 66px columns with 6px gaps, smaller 27px icons, tighter padding/radius, 10px color names, and 8px monospace hex labels, so all 10 preset colors fit more comfortably. Hero, custom color, footnote, and hover/active/focus styling are unchanged.
 - The settings tab now uses a two-column layout: preset colors, custom color controls, and the footnote are in the left column, while a sticky 180px preview card with the current icon on the right follows scrolling; at narrow container widths the preview card moves above a single column.
-- The settings tab now uses a card layout with the page title and section headings outside their cards: "Vault Color Icon" sits above the intro card, "Preset colors" above the preset card (with the current icon preview embedded in a right-hand panel—showing only the small title, icon, preset name, and hex, without the bottom hint text—and collapsing above the presets at narrow widths), and "Custom color" above the custom color card; the footer note explaining per-vault independence has been removed.
+- The settings tab now uses a card layout with section headings outside their cards: the intro copy sits in a card at the top, "Preset colors" sits above the preset card (with the current icon preview embedded in a right-hand panel—showing only the small title, icon, preset name, and hex, without the bottom hint text—and collapsing above the presets at narrow widths), and "Custom color" sits above the custom color card; the footer note explaining per-vault independence has been removed.
 
 ### Fixed
 

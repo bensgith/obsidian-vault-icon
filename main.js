@@ -590,10 +590,9 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		const current = normalizeHex(this.plugin.settings.color) || DEFAULT_SETTINGS.color;
 		const presetName = this.plugin.getPresetName(current);
 
-		/* ---- Card layout: headings outside cards, intro, presets + preview, custom color ---- */
+		/* ---- Card layout: intro, presets + preview, custom color; section headings use Setting.setHeading ---- */
 		const cards = containerEl.createDiv({ cls: "vci-cards" });
 
-		cards.createEl("h2", { cls: "vci-h2", text: "Vault Color Icon" });
 		const introCard = cards.createDiv({ cls: "vci-card vci-card-intro" });
 		introCard.createEl("p", {
 			cls: "vci-intro",
@@ -601,7 +600,7 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		});
 
 		/* ---- Preset swatches + embedded preview ---- */
-		cards.createEl("h3", { cls: "vci-h3", text: "Preset colors" });
+		new Setting(cards).setName("Preset colors").setHeading().setClass("vci-heading");
 		const presetCard = cards.createDiv({ cls: "vci-card vci-card-preset" });
 		const presetCols = presetCard.createDiv({ cls: "vci-preset-cols" });
 		const main = presetCols.createDiv({ cls: "vci-preset-main" });
@@ -640,7 +639,7 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		hero.createDiv({ cls: "vci-hero-hex", text: current });
 
 		/* ---- Custom color ---- */
-		cards.createEl("h3", { cls: "vci-h3", text: "Custom color" });
+		new Setting(cards).setName("Custom color").setHeading().setClass("vci-heading");
 		const customCard = cards.createDiv({ cls: "vci-card vci-card-custom" });
 		const customSetting = new Setting(customCard)
 			.setName("Pick any color")
