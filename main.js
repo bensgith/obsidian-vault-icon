@@ -440,6 +440,10 @@ class VaultColorIconPlugin extends Plugin {
 	 * skip the canvas/recolor/ICO work and only re-apply the existing file via setIcon.
 	 * Settings are persisted only after the icon file is written and applied, and
 	 * saves are serialized so rapid color changes cannot persist an older state last.
+	 * Whenever the cache is missed and the icon is actually regenerated, the full
+	 * settings snapshot is persisted once — even during startup (save:false) with
+	 * unchanged metadata — so a rebuilt icon.ico and data.json stay in sync. A true
+	 * cache hit never writes data.json.
 	 */
 	async applyColor(hex, opts = {}) {
 		const color = normalizeHex(hex) || DEFAULT_SETTINGS.color;
@@ -489,21 +493,17 @@ class VaultColorIconPlugin extends Plugin {
 			// Apply to windows first; settings and data.json are committed below.
 			if (seq === this._colorSeq) this.applyWindowIcon(iconPath);
 
-			const metaChanged =
-				prev.iconColor !== color ||
-				prev.iconRevision !== ICON_REVISION ||
-				prev.iconSize !== iconSize ||
-				prev.iconHash !== iconHash;
 			this.settings.color = color;
 			this.settings.iconColor = color;
 			this.settings.iconRevision = ICON_REVISION;
 			this.settings.iconSize = iconSize;
 			this.settings.iconHash = iconHash;
 
-			if (opts.save !== false || metaChanged) {
-				this._appliedSeq = seq;
-				await this._queueSave(seq);
-			}
+			// The icon was actually regenerated (cache miss): persist the full
+			// settings snapshot exactly once, even for startup save:false with
+			// unchanged metadata, so data.json and the rebuilt icon stay in sync.
+			this._appliedSeq = seq;
+			await this._queueSave(seq);
 		} catch (err) {
 			// Settings were not mutated yet; restore defensively so memory always
 			// matches the still-active icon when generation fails.
