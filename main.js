@@ -596,21 +596,13 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 			text: "给当前 vault 的 Obsidian 窗口图标换一种颜色，在任务栏里就能一眼区分不同的库。更改会立即生效，并只保存在当前 vault。",
 		});
 
-		/* ---- Current icon preview ---- */
-		const hero = containerEl.createDiv({ cls: "vci-hero" });
-		const heroImg = hero.createEl("img", { cls: "vci-hero-icon", attr: { alt: "", draggable: "false" } });
-		this.plugin.renderColorDataUrl(current, 176).then((url) => {
-			if (heroImg.isConnected) heroImg.src = url;
-		});
-		const heroText = hero.createDiv({ cls: "vci-hero-text" });
-		heroText.createDiv({ cls: "vci-hero-title", text: "当前图标" });
-		const heroSub = heroText.createDiv({ cls: "vci-hero-sub" });
-		heroSub.createSpan({ cls: "vci-hero-name", text: presetName || "自定义颜色" });
-		heroSub.createSpan({ cls: "vci-hero-hex", text: current });
+		/* ---- Two-column layout: main controls left, preview card right ---- */
+		const cols = containerEl.createDiv({ cls: "vci-cols" });
+		const main = cols.createDiv({ cls: "vci-main" });
 
 		/* ---- Preset swatches ---- */
-		containerEl.createEl("h3", { cls: "vci-h3", text: "预设颜色" });
-		const grid = containerEl.createDiv({ cls: "vci-grid" });
+		main.createEl("h3", { cls: "vci-h3", text: "预设颜色" });
+		const grid = main.createDiv({ cls: "vci-grid" });
 		for (const preset of PRESET_COLORS) {
 			const active = preset.hex === current;
 			const btn = grid.createEl("button", {
@@ -634,8 +626,8 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 		}
 
 		/* ---- Custom color ---- */
-		containerEl.createEl("h3", { cls: "vci-h3", text: "自定义颜色" });
-		const customSetting = new Setting(containerEl)
+		main.createEl("h3", { cls: "vci-h3", text: "自定义颜色" });
+		const customSetting = new Setting(main)
 			.setName("选择任意颜色")
 			.setDesc("在调色器里挑颜色，或输入十六进制色值（如 #5FADDD），宝石图标会按所选颜色重新着色。");
 		const ctrl = customSetting.controlEl.createDiv({ cls: "vci-custom" });
@@ -690,10 +682,21 @@ class VaultColorIconSettingTab extends PluginSettingTab {
 			if (norm !== this.plugin.settings.color) commitHex();
 		});
 
-		containerEl.createEl("p", {
+		main.createEl("p", {
 			cls: "vci-footnote",
 			text: "每个 vault 的颜色互相独立。插件完全在本地运行：不联网、不读取笔记内容；图标只改变窗口/任务栏显示的图标。",
 		});
+
+		/* ---- Current icon preview (sticky card) ---- */
+		const hero = cols.createDiv({ cls: "vci-hero" });
+		hero.createDiv({ cls: "vci-hero-title", text: "当前图标" });
+		const heroImg = hero.createEl("img", { cls: "vci-hero-icon", attr: { alt: "", draggable: "false" } });
+		this.plugin.renderColorDataUrl(current, 176).then((url) => {
+			if (heroImg.isConnected) heroImg.src = url;
+		});
+		hero.createDiv({ cls: "vci-hero-name", text: presetName || "自定义颜色" });
+		hero.createDiv({ cls: "vci-hero-hex", text: current });
+		hero.createDiv({ cls: "vci-hero-hint", text: "任务栏 / 窗口图标预览" });
 	}
 }
 
