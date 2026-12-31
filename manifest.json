@@ -1,9 +1,9 @@
 {
 	"id": "vault-color-icon",
 	"name": "Vault Color Icon",
-	"version": "2.1.0",
+	"version": "2.1.1",
 	"minAppVersion": "1.6.0",
-	"description": "Give each vault its own colored Obsidian icon in the taskbar. Pick a preset color or any custom color in settings.",
+	"description": "Give each vault its own colored window and taskbar icon. Pick a preset color or any custom color in settings.",
 	"author": "bensgith",
 	"authorUrl": "https://github.com/bensgith",
 	"isDesktopOnly": true

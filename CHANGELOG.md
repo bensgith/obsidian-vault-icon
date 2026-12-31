@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.1 — 2027-01-01
+
+### Changed
+
+- Removed the word "Obsidian" from `manifest.json` `description` (the community review requires the description not to contain "Obsidian"); the new description is "Give each vault its own colored window and taskbar icon. Pick a preset color or any custom color in settings.".
+- The generated `icon.ico` is now read, written and resolved through the Obsidian vault adapter API (`readBinary` / `writeBinary` / `getFullPath`) instead of direct Node.js `fs` / `path` access, resolving the "direct filesystem access" behavior warning. No functional change.
+
 ## 2.1.0 — 2026-12-31
 
 ### Changed
