@@ -266,6 +266,8 @@ class VaultColorIconPlugin extends Plugin {
 		this._baseImagePromise = null;
 		this._iconPath = null;
 		this._colorSeq = 0;
+		this._appliedSeq = 0;
+		this._saveChain = Promise.resolve();
 		this._windowIconUnavailableNotified = false;
 
 		this.addSettingTab(new VaultColorIconSettingTab(this.app, this));
@@ -344,24 +346,66 @@ class VaultColorIconPlugin extends Plugin {
 	}
 
 	/**
+	 * Persist the current settings snapshot through a serialized promise chain.
+	 * Only the most recently applied task (seq === _appliedSeq) may write, so a
+	 * slow earlier save can never overwrite a newer successful color; if the
+	 * newer task failed and rolled back, the older task is still the applied one
+	 * and its queued save is allowed to land.
+	 */
+	_queueSave(seq) {
+		const snapshot = {
+			color: this.settings.color,
+			iconColor: this.settings.iconColor,
+			iconRevision: this.settings.iconRevision,
+		};
+		const run = () => {
+			if (seq !== this._appliedSeq) return Promise.resolve();
+			let result;
+			try {
+				result = this.saveData(snapshot);
+			} catch (err) {
+				result = Promise.reject(err);
+			}
+			return Promise.resolve(result).catch((err) => {
+				console.error("Vault Color Icon: failed to save settings", err);
+			});
+		};
+		this._saveChain = this._saveChain.then(run, run);
+		return this._saveChain;
+	}
+
+	/**
 	 * Save the chosen color, regenerate icon.ico, and apply it to this vault's windows.
 	 * If the color and generator revision are unchanged and icon.ico already exists,
 	 * skip the canvas/recolor/ICO work and only re-apply the existing file via setIcon.
+	 * Settings are persisted only after the icon file is written and applied, and
+	 * saves are serialized so rapid color changes cannot persist an older state last.
 	 */
 	async applyColor(hex, opts = {}) {
 		const color = normalizeHex(hex) || DEFAULT_SETTINGS.color;
 		const seq = ++this._colorSeq;
-		this.settings.color = color;
-		if (opts.save !== false) await this.saveData(this.settings);
-
 		const iconPath = path.join(this.getPluginDir(), "icon.ico");
+		const prev = {
+			color: this.settings.color,
+			iconColor: this.settings.iconColor,
+			iconRevision: this.settings.iconRevision,
+			iconPath: this._iconPath,
+		};
+
 		const iconUpToDate =
 			this.settings.iconColor === color &&
 			this.settings.iconRevision === ICON_REVISION &&
 			this.isIconFileUsable(iconPath);
 		if (iconUpToDate) {
+			this.settings.color = color;
 			this._iconPath = iconPath;
 			if (seq === this._colorSeq) this.applyWindowIcon(iconPath);
+			// Cache hit: only persist when the chosen color actually changed;
+			// re-selecting the already-active color writes nothing.
+			if (opts.save !== false && prev.color !== color && seq === this._colorSeq) {
+				this._appliedSeq = seq;
+				await this._queueSave(seq);
+			}
 			return;
 		}
 
@@ -378,15 +422,31 @@ class VaultColorIconPlugin extends Plugin {
 			fs.writeFileSync(iconPath, ico);
 			this._iconPath = iconPath;
 
-			const metaChanged = this.settings.iconColor !== color || this.settings.iconRevision !== ICON_REVISION;
+			// Apply to windows first; settings and data.json are committed below.
+			if (seq === this._colorSeq) this.applyWindowIcon(iconPath);
+
+			const metaChanged = prev.iconColor !== color || prev.iconRevision !== ICON_REVISION;
+			this.settings.color = color;
 			this.settings.iconColor = color;
 			this.settings.iconRevision = ICON_REVISION;
-			if (metaChanged) await this.saveData(this.settings);
 
-			if (seq === this._colorSeq) this.applyWindowIcon(iconPath);
+			if (opts.save !== false || metaChanged) {
+				this._appliedSeq = seq;
+				await this._queueSave(seq);
+			}
 		} catch (err) {
-			console.error("Vault Color Icon: failed to update icon", err);
-			new Notice("Vault Color Icon: 无法生成图标，请查看控制台日志。");
+			// Settings were not mutated yet; restore defensively so memory always
+			// matches the still-active icon when generation fails.
+			if (seq === this._colorSeq) {
+				this.settings.color = prev.color;
+				this.settings.iconColor = prev.iconColor;
+				this.settings.iconRevision = prev.iconRevision;
+				this._iconPath = prev.iconPath;
+				console.error("Vault Color Icon: failed to update icon", err);
+				new Notice("Vault Color Icon: 无法生成图标，请查看控制台日志。");
+			} else {
+				console.error("Vault Color Icon: stale icon update failed", err);
+			}
 		}
 	}
 
