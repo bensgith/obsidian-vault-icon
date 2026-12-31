@@ -47,6 +47,105 @@ const BASE_VAL = 0.8667;
 
 const ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
 
+/* ---------------------------------------------------------------------------
+ * Electron remote resolution
+ *
+ * Obsidian is an Electron app whose renderer normally has Node's `require`
+ * available, but the module that exposes the `remote` API differs between
+ * Obsidian / Electron builds:
+ *   - Modern Obsidian bundles `@electron/remote` (the maintained replacement
+ *     for Electron's removed built-in `remote` module).
+ *   - Older Electron releases still expose `remote` on the `electron` module
+ *     itself (`require("electron").remote`).
+ *   - Some builds only expose a Node-style require on `window.require`, and
+ *     Obsidian historically also attached helpers to `window.electron`.
+ * We try the most likely routes in order and accept the first one that gives
+ * us a usable `BrowserWindow`. If none work (for example a future Obsidian
+ * release removes or renames the module), the plugin keeps working normally —
+ * colors, previews and icon.ico caching do not depend on remote — and the
+ * caller shows a single Notice instead of failing silently on every focus.
+ * A successful module is cached; failures are not cached so a transient
+ * early-load state can recover on a later attempt.
+ * ------------------------------------------------------------------------- */
+let _cachedElectronRemote;
+
+function resolveElectronRemote() {
+	if (_cachedElectronRemote !== undefined) return _cachedElectronRemote;
+
+	const attempts = [
+		// 1. Modern Obsidian: @electron/remote is resolvable from the renderer.
+		() => require("@electron/remote"),
+		// 2. Same module through Obsidian's Node-style window.require bridge.
+		() => (typeof window !== "undefined" && window.require ? window.require("@electron/remote") : null),
+		// 3. Older Electron: remote was part of the electron module itself.
+		() => {
+			const electron = require("electron");
+			return electron && electron.remote;
+		},
+		// 4. The same legacy module reached through window.require.
+		() => {
+			if (typeof window === "undefined" || !window.require) return null;
+			const electron = window.require("electron");
+			return electron && electron.remote;
+		},
+		// 5. Obsidian-specific bridges some builds expose on window.
+		() => (typeof window !== "undefined" && window.electron ? window.electron.remote : null),
+		() => (typeof window !== "undefined" ? window.electronRemote : null),
+	];
+
+	for (const attempt of attempts) {
+		try {
+			const candidate = attempt();
+			if (
+				candidate &&
+				candidate.BrowserWindow &&
+				typeof candidate.BrowserWindow.getAllWindows === "function" &&
+				typeof candidate.getCurrentWindow === "function"
+			) {
+				_cachedElectronRemote = candidate;
+				return candidate;
+			}
+		} catch (e) {
+			// This route is unavailable in the current build; try the next one.
+		}
+	}
+	return null;
+}
+
+/* ---------------------------------------------------------------------------
+ * Same-vault window matching
+ *
+ * Obsidian desktop window titles follow the pattern
+ *   "<file> - <vault name> - Obsidian <version>"  (main window with a note open,
+ *                                                  e.g. "... - Obsidian 1.16.2")
+ *   "<vault name> - Obsidian <version>"           (main window with no note)
+ *   "<page> - <vault name> - Obsidian <version>"  (same-vault auxiliary windows
+ *                                                  such as Settings or pop-out
+ *                                                  panes; <page> is localized)
+ * On macOS the app-name/version suffix may be absent, or the title may be just
+ * the vault name. We therefore:
+ *   1. Strip one trailing " - Obsidian" app suffix, an optional version
+ *      number such as " 1.16.2", and an optional parenthetical build tag such
+ *      as " (Beta)" when present.
+ *   2. Match when the remainder is exactly the vault name, or ends with
+ *      " - <vault name>" on a separator boundary.
+ * Matching on the " - " boundary (instead of .includes()/.endsWith(vault))
+ * keeps "Work" and "My Work" distinct while still matching localized
+ * "Settings - Work" auxiliary titles. Vault names that themselves contain
+ * " - " work because the full name is compared after the last separator.
+ * ------------------------------------------------------------------------- */
+const OBSIDIAN_TITLE_SUFFIX = /\s+-\s+Obsidian(?:\s*\([^)]*\))?(?:\s+\d+(?:\.\d+)*)?(?:\s*\([^)]*\))?\s*$/;
+
+function windowBelongsToVault(title, vaultName) {
+	if (typeof title !== "string" || typeof vaultName !== "string") return false;
+	const name = vaultName.trim();
+	const raw = title.trim();
+	if (!name || !raw) return false;
+	const stripped = raw.replace(OBSIDIAN_TITLE_SUFFIX, "");
+	if (!stripped) return false;
+	return stripped === name || stripped.endsWith(" - " + name);
+}
+
 function normalizeHex(input) {
 	let s = String(input == null ? "" : input).trim().replace(/^#/, "");
 	if (/^[0-9a-fA-F]{3}$/.test(s)) {
@@ -167,6 +266,7 @@ class VaultColorIconPlugin extends Plugin {
 		this._baseImagePromise = null;
 		this._iconPath = null;
 		this._colorSeq = 0;
+		this._windowIconUnavailableNotified = false;
 
 		this.addSettingTab(new VaultColorIconSettingTab(this.app, this));
 		// Re-apply when this vault's window regains focus, in case the shell reset it.
@@ -293,17 +393,30 @@ class VaultColorIconPlugin extends Plugin {
 	/** Apply the icon to this vault's main window and any of its auxiliary windows (e.g. Settings). */
 	applyWindowIcon(iconPath) {
 		if (!iconPath) return;
+		const remote = resolveElectronRemote();
+		if (!remote) {
+			// No Electron remote route worked; keep color settings, previews and
+			// icon.ico caching functional and notify the user only once so the
+			// focus re-apply does not spam Notices.
+			if (!this._windowIconUnavailableNotified) {
+				this._windowIconUnavailableNotified = true;
+				console.error("Vault Color Icon: Electron remote is unavailable; window icon was not applied.");
+				new Notice("Vault Color Icon: 无法访问 Electron remote，窗口图标未能应用；颜色设置与图标缓存不受影响。");
+			}
+			return;
+		}
 		try {
-			const remote = require("@electron/remote");
 			const current = remote.getCurrentWindow();
-			const suffix = " - " + this.app.vault.getName() + " - Obsidian";
+			const vaultName = this.app.vault.getName();
 			const wins = remote.BrowserWindow.getAllWindows();
 			for (const win of wins) {
 				if (!win || win.isDestroyed()) continue;
+				// The window this code runs in always belongs to this vault; for
+				// other windows (Settings, pop-outs, etc.) parse the title.
 				let belongs = win === current;
 				if (!belongs) {
 					try {
-						belongs = String(win.getTitle() || "").includes(suffix);
+						belongs = windowBelongsToVault(String(win.getTitle() || ""), vaultName);
 					} catch (e) {
 						belongs = false;
 					}
